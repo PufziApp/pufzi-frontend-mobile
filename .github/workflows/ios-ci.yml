@@ -27,6 +27,7 @@ jobs:
     env:
       CI: true
       HUSKY: 0
+      BUNDLE_FROZEN: 'true'
 
     steps:
       - name: Checkout repository
@@ -46,7 +47,8 @@ jobs:
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.3'
+          ruby-version: '3.3.14'
+          bundler: '2.5.22'
           bundler-cache: true
 
       - name: Verify environment
@@ -61,7 +63,10 @@ jobs:
 
       - name: Install CocoaPods dependencies
         working-directory: ios
-        run: bundle exec pod install
+        run: bundle exec pod install --deployment
+
+      - name: Verify dependency lockfiles
+        run: git diff --exit-code -- Gemfile.lock ios/Podfile.lock
 
       - name: Upload dependency lockfiles
         uses: actions/upload-artifact@v4
