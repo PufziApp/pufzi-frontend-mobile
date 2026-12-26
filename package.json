@@ -5,8 +5,12 @@
   "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "format:check": "prettier --check src scripts",
+    "format:write": "prettier --write src scripts",
     "check:translations": "node scripts/check-translations.mjs",
+    "fix:translations": "node scripts/fix-translations.mjs",
     "start": "react-native start",
     "test": "jest",
     "prepare": "husky"
