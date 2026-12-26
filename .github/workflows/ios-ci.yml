@@ -1,0 +1,117 @@
+name: iOS CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: iOS Simulator Build
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    env:
+      CI: true
+      HUSKY: 0
+      BUNDLE_FROZEN: 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3.14'
+          bundler: '2.5.22'
+          bundler-cache: true
+
+      - name: Verify environment
+        run: |
+          node --version
+          npm --version
+          ruby --version
+          bundle --version
+          bundle exec pod --version
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Install CocoaPods dependencies
+        working-directory: ios
+        run: bundle exec pod install --deployment
+
+      - name: Verify dependency lockfiles
+        run: git diff --exit-code -- Gemfile.lock ios/Podfile.lock
+
+      - name: Upload dependency lockfiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: pufzi-ios-lockfiles
+          path: |
+            Gemfile.lock
+            ios/Podfile.lock
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Verify Xcode workspace
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -workspace PufZiMobile.xcworkspace \
+            -list
+
+      - name: Build iOS Simulator application
+        working-directory: ios
+        run: |
+          set -o pipefail
+
+          xcodebuild \
+            -workspace PufZiMobile.xcworkspace \
+            -scheme PufZiMobile \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package iOS Simulator application
+        working-directory: ios
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Build/Products/Debug-iphonesimulator/PufZiMobile.app \
+            pufzi-ios-simulator.zip
+
+      - name: Upload iOS Simulator application
+        uses: actions/upload-artifact@v4
+        with:
+          name: pufzi-ios-simulator
+          path: ios/pufzi-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 7
