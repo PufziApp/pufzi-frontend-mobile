@@ -52,11 +52,18 @@ jobs:
           cmdline-tools-version: '20.0'
           packages: 'platform-tools'
 
+      - name: Inspect available Android SDK packages
+        run: |
+          echo "Android SDK location: $ANDROID_HOME"
+          which sdkmanager
+          sdkmanager --version
+          sdkmanager --list --channel=3
+
       - name: Install Android SDK packages
         run: |
           sdkmanager --install \
             "platform-tools" \
-            "platforms;android-37" \
+            "platforms;android-37.0" \
             "build-tools;37.0.0" \
             "ndk;27.1.12297006"
 
