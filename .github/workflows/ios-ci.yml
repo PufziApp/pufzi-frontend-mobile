@@ -127,7 +127,7 @@ jobs:
           lipo -info "$binary"
 
           for architecture in $IOS_ARCHITECTURES; do
-            lipo -verify_arch "$architecture" "$binary"
+            lipo "$binary" -verify_arch "$architecture"
           done
 
       - name: Package iOS Simulator application
