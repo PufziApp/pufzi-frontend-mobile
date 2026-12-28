@@ -124,6 +124,33 @@ jobs:
         if: matrix.language == 'swift'
         run: git diff --exit-code -- Gemfile.lock ios/Podfile.lock
 
+      - name: Inspect macOS runner before CodeQL
+        if: matrix.language == 'swift'
+        run: |
+          echo "Runner architecture: $RUNNER_ARCH"
+          echo "Process architecture: $(uname -m)"
+          echo "Shell architecture: $(arch)"
+
+          echo "ARM64 hardware support:"
+          sysctl -n hw.optional.arm64 || true
+
+          echo "Rosetta translation:"
+          sysctl -n sysctl.proc_translated || true
+
+          echo "CPU information:"
+          sysctl -n hw.ncpu
+          sysctl -n hw.physicalcpu
+          sysctl -n hw.logicalcpu
+
+          echo "Memory in bytes:"
+          sysctl -n hw.memsize
+
+          echo "Node architecture:"
+          node -p "process.arch"
+
+          echo "Xcode version:"
+          xcodebuild -version
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
@@ -134,12 +161,13 @@ jobs:
         if: matrix.language == 'java-kotlin'
         working-directory: android
         run: |
-          ./gradlew :app:assembleDebug \
+          ./gradlew :app:compileDebugSources \
             --no-daemon \
             --no-build-cache \
             --rerun-tasks \
+            --parallel \
             --stacktrace \
-            --info
+            --profile
 
       - name: Build iOS for CodeQL
         if: matrix.language == 'swift'
@@ -147,7 +175,15 @@ jobs:
         run: |
           set -o pipefail
 
-          echo "Runner architecture: $(uname -m)"
+          echo "Runner architecture: $RUNNER_ARCH"
+          echo "Process architecture: $(uname -m)"
+          echo "Shell architecture: $(arch)"
+
+          echo "Rosetta translation:"
+          sysctl -n sysctl.proc_translated || true
+
+          echo "CPU information:"
+          sysctl -n hw.ncpu
 
           xcodebuild \
             -workspace PufZiMobile.xcworkspace \
@@ -156,6 +192,7 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
+            -showBuildTimingSummary \
             ONLY_ACTIVE_ARCH=YES \
             ARCHS="$(uname -m)" \
             COMPILER_INDEX_STORE_ENABLE=NO \
