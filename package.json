@@ -43,9 +43,9 @@
     "@babel/plugin-transform-export-namespace-from": "^7.29.7",
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
-    "@react-native-community/cli": "20.2.0",
-    "@react-native-community/cli-platform-android": "20.2.0",
-    "@react-native-community/cli-platform-ios": "20.2.0",
+    "@react-native-community/cli": "21.1.2",
+    "@react-native-community/cli-platform-android": "21.1.2",
+    "@react-native-community/cli-platform-ios": "21.1.2",
     "@react-native/babel-preset": "0.89.1",
     "@react-native/eslint-config": "0.89.1",
     "@react-native/jest-preset": "0.89.1",
@@ -63,11 +63,6 @@
     "prettier": "2.8.8",
     "react-test-renderer": "19.3.1",
     "typescript": "^6.0.3"
-  },
-  "overrides": {
-    "metro": "0.87.4",
-    "metro-config": "0.87.4",
-    "metro-runtime": "0.87.4"
   },
   "engines": {
     "node": ">= 22.11.0"
