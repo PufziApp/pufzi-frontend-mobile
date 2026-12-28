@@ -4,14 +4,11 @@ on:
   pull_request:
     branches:
       - main
-
   push:
     branches:
       - main
-
   schedule:
     - cron: '30 3 * * 1'
-
   workflow_dispatch:
 
 permissions:
@@ -115,6 +112,15 @@ jobs:
           bundler: '2.5.22'
           bundler-cache: true
 
+      - name: Cache CocoaPods downloads
+        if: matrix.language == 'swift'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-${{ runner.arch }}-cocoapods-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'Gemfile.lock', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cocoapods-
+
       - name: Install CocoaPods dependencies
         if: matrix.language == 'swift'
         working-directory: ios
@@ -130,24 +136,18 @@ jobs:
           echo "Runner architecture: $RUNNER_ARCH"
           echo "Process architecture: $(uname -m)"
           echo "Shell architecture: $(arch)"
-
           echo "ARM64 hardware support:"
           sysctl -n hw.optional.arm64 || true
-
           echo "Rosetta translation:"
           sysctl -n sysctl.proc_translated || true
-
           echo "CPU information:"
           sysctl -n hw.ncpu
           sysctl -n hw.physicalcpu
           sysctl -n hw.logicalcpu
-
           echo "Memory in bytes:"
           sysctl -n hw.memsize
-
           echo "Node architecture:"
           node -p "process.arch"
-
           echo "Xcode version:"
           xcodebuild -version
 
@@ -178,10 +178,8 @@ jobs:
           echo "Runner architecture: $RUNNER_ARCH"
           echo "Process architecture: $(uname -m)"
           echo "Shell architecture: $(arch)"
-
           echo "Rosetta translation:"
           sysctl -n sysctl.proc_translated || true
-
           echo "CPU information:"
           sysctl -n hw.ncpu
 
@@ -195,6 +193,7 @@ jobs:
             -showBuildTimingSummary \
             ONLY_ACTIVE_ARCH=YES \
             ARCHS="$(uname -m)" \
+            DEBUG_INFORMATION_FORMAT=dwarf \
             COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
