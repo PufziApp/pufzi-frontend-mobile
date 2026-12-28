@@ -1,14 +1,9 @@
 name: iOS CI
 
 on:
-  pull_request:
-    branches:
-      - main
-
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 permissions:
@@ -31,12 +26,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -59,7 +54,18 @@ jobs:
           bundle --version
           bundle exec pod --version
           xcodebuild -version
-          xcodebuild -showsdks
+          echo "Runner architecture: $RUNNER_ARCH"
+          echo "Process architecture: $(uname -m)"
+          sysctl -n hw.ncpu
+          sysctl -n hw.memsize
+
+      - name: Cache CocoaPods downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-${{ runner.arch }}-cocoapods-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'Gemfile.lock', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cocoapods-
 
       - name: Install CocoaPods dependencies
         working-directory: ios
@@ -78,17 +84,21 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Verify Xcode workspace
-        working-directory: ios
+      - name: Configure iOS architectures
+        shell: bash
         run: |
-          xcodebuild \
-            -workspace PufZiMobile.xcworkspace \
-            -list
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            echo "IOS_ARCHITECTURES=arm64" >> "$GITHUB_ENV"
+          else
+            echo "IOS_ARCHITECTURES=arm64 x86_64" >> "$GITHUB_ENV"
+          fi
 
       - name: Build iOS Simulator application
         working-directory: ios
         run: |
           set -o pipefail
+
+          echo "Building architectures: $IOS_ARCHITECTURES"
 
           xcodebuild \
             -workspace PufZiMobile.xcworkspace \
@@ -97,9 +107,25 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
+            -showBuildTimingSummary \
+            ONLY_ACTIVE_ARCH=NO \
+            ARCHS="$IOS_ARCHITECTURES" \
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
+
+      - name: Verify simulator binary architectures
+        working-directory: ios
+        run: |
+          binary="build/Build/Products/Debug-iphonesimulator/PufZiMobile.app/PufZiMobile"
+
+          lipo -info "$binary"
+
+          for architecture in $IOS_ARCHITECTURES; do
+            lipo "$binary" -verify_arch "$architecture"
+          done
 
       - name: Package iOS Simulator application
         working-directory: ios
@@ -115,3 +141,4 @@ jobs:
           path: ios/pufzi-ios-simulator.zip
           if-no-files-found: error
           retention-days: 7
+          compression-level: 0
