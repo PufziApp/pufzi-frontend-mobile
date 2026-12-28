@@ -37,26 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - language: actions
-            runner: ubuntu-latest
-            build-mode: none
-
-          - language: javascript-typescript
-            runner: ubuntu-latest
-            build-mode: none
-
-          - language: ruby
-            runner: ubuntu-latest
-            build-mode: none
-
-          - language: java-kotlin
-            runner: ubuntu-latest
-            build-mode: manual
-
-          - language: swift
-            runner: macos-26
-            build-mode: manual
+        include: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[{"language":"actions","runner":"ubuntu-latest","build-mode":"none"},{"language":"javascript-typescript","runner":"ubuntu-latest","build-mode":"none"},{"language":"ruby","runner":"ubuntu-latest","build-mode":"none"},{"language":"java-kotlin","runner":"ubuntu-latest","build-mode":"manual"},{"language":"swift","runner":"macos-26","build-mode":"manual"}]' || '[{"language":"actions","runner":"ubuntu-latest","build-mode":"none"},{"language":"javascript-typescript","runner":"ubuntu-latest","build-mode":"none"}]') }}
 
     steps:
       - name: Checkout repository
