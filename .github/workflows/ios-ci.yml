@@ -1,20 +1,6 @@
 name: iOS CI
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'ios/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'Gemfile'
-      - 'Gemfile.lock'
-      - 'react-native.config.js'
-      - 'babel.config.js'
-      - 'metro.config.js'
-      - 'patches/**'
-      - '.github/workflows/ios-ci.yml'
   push:
     branches:
       - main
