@@ -4,11 +4,9 @@ on:
   pull_request:
     branches:
       - main
-
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 permissions:
@@ -52,13 +50,6 @@ jobs:
           cmdline-tools-version: '20.0'
           packages: 'platform-tools'
 
-      - name: Inspect available Android SDK packages
-        run: |
-          echo "Android SDK location: $ANDROID_HOME"
-          which sdkmanager
-          sdkmanager --version
-          sdkmanager --list --channel=3
-
       - name: Install Android SDK packages
         run: |
           sdkmanager --install \
@@ -73,16 +64,35 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify Java version
-        run: java -version
+      - name: Inspect build environment
+        run: |
+          java -version
+          node --version
+          nproc
+          free -h
 
-      - name: Verify Gradle version
-        working-directory: android
-        run: ./gradlew --version
+      - name: Configure Android architectures
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            echo "ANDROID_ARCHITECTURES=arm64-v8a" >> "$GITHUB_ENV"
+          else
+            echo "ANDROID_ARCHITECTURES=armeabi-v7a,arm64-v8a,x86,x86_64" >> "$GITHUB_ENV"
+          fi
 
       - name: Build Android Debug APK
         working-directory: android
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          echo "Building architectures: $ANDROID_ARCHITECTURES"
+
+          ./gradlew :app:assembleDebug \
+            "-PreactNativeArchitectures=$ANDROID_ARCHITECTURES" \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m" \
+            --no-daemon \
+            --build-cache \
+            --parallel \
+            --stacktrace \
+            --profile
 
       - name: Upload Android Debug APK
         uses: actions/upload-artifact@v4
@@ -90,4 +100,14 @@ jobs:
           name: pufzi-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Upload Gradle performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pufzi-android-gradle-profile
+          path: android/build/reports/profile/
+          if-no-files-found: warn
           retention-days: 7
